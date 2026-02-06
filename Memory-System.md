@@ -22,7 +22,7 @@ For semantic similarity search:
 ### Graph Store (Optional)
 
 For entity relationship tracking:
-- **Neo4j** - External graph database
+- **FalkorDB** - Redis-protocol graph database (speaks OpenCypher)
 - **Kuzu** - Embedded graph database
 
 ### Configuration
@@ -40,10 +40,11 @@ MEM0_DATABASE_URL=postgresql://user:pass@host:5432/vectors
 
 # Graph store (optional)
 ENABLE_GRAPH_MEMORY=true
-GRAPH_STORE_PROVIDER=neo4j  # or kuzu
-NEO4J_URL=bolt://localhost:7687
-NEO4J_USERNAME=neo4j
-NEO4J_PASSWORD=password
+GRAPH_STORE_PROVIDER=falkordb  # or kuzu
+FALKORDB_HOST=localhost        # Default: localhost
+FALKORDB_PORT=6379             # Default: 6379
+FALKORDB_PASSWORD=password     # Optional
+FALKORDB_GRAPH_NAME=clara_memory  # Default: clara_memory
 ```
 
 ## Memory Types
@@ -128,48 +129,6 @@ To manage context window:
 - Max 35 per memory type
 - Max 20 graph relations
 - Search query truncated to 6000 chars
-
-## Bootstrap Profile
-
-Load initial profile data from a text file:
-
-### Create Profile
-
-Create `inputs/user_profile.txt`:
-
-```
-# User Profile for Clara
-
-Name: Josh Heidorn
-Location: San Francisco, CA
-Occupation: Software Engineer at Anthropic
-
-## Work
-- Building AI assistants
-- Focus on memory and context systems
-- Uses Python and TypeScript
-
-## Preferences
-- Prefers technical, detailed explanations
-- Enjoys learning about new technologies
-- Values code quality and testing
-```
-
-### Generate and Apply
-
-```bash
-# Generate memory JSON (dry run)
-poetry run python -m src.bootstrap_memory
-
-# Review generated files in generated/
-ls generated/
-# profile_bio.json
-# interaction_style.json
-# project_seed.json
-
-# Apply to mem0
-poetry run python -m src.bootstrap_memory --apply
-```
 
 ## Clear Memory
 
