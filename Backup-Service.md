@@ -5,7 +5,7 @@ Automated database backup service for S3-compatible storage.
 ## Overview
 
 The backup service provides:
-- Automated PostgreSQL backups (Clara DB + Mem0 DB)
+- Automated PostgreSQL backups (Clara main DB + Rook vectors DB)
 - S3-compatible storage (Wasabi, AWS S3, MinIO, etc.)
 - Gzip compression
 - Configurable retention policy
@@ -18,6 +18,7 @@ The backup service provides:
 backup_service/
 ├── backup.py       # Main backup script
 ├── Dockerfile      # Container image
+├── railway.toml    # Railway deployment config
 └── requirements.txt
 ```
 
@@ -26,7 +27,7 @@ backup_service/
 ```bash
 # Database connections
 DATABASE_URL=postgresql://user:pass@host:5432/clara_main
-MEM0_DATABASE_URL=postgresql://user:pass@host:5432/clara_vectors
+ROOK_DATABASE_URL=postgresql://user:pass@host:5432/clara_vectors
 
 # S3 storage
 S3_BUCKET=clara-backups
@@ -68,9 +69,9 @@ Clara DB backups:
   - backups/clara/clara_20260201_030000.sql.gz (2.5 MB)
   - backups/clara/clara_20260131_030000.sql.gz (2.4 MB)
 
-Mem0 DB backups:
-  - backups/mem0/mem0_20260201_030000.sql.gz (1.2 MB)
-  - backups/mem0/mem0_20260131_030000.sql.gz (1.1 MB)
+Rook Vectors DB backups:
+  - backups/rook/rook_20260201_030000.sql.gz (1.2 MB)
+  - backups/rook/rook_20260131_030000.sql.gz (1.1 MB)
 ```
 
 ### Show Restore Instructions
@@ -138,22 +139,6 @@ Cron Schedule: 0 3 * * *
 ```
 
 This runs daily at 3:00 AM UTC.
-
-### Dockerfile
-
-```dockerfile
-FROM python:3.12-slim
-
-RUN apt-get update && apt-get install -y postgresql-client && rm -rf /var/lib/apt/lists/*
-
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install -r requirements.txt
-
-COPY backup.py .
-
-CMD ["python", "backup.py"]
-```
 
 ## Features
 
@@ -230,9 +215,9 @@ s3://clara-backups/
 │   │   ├── clara_20260201_030000.sql.gz
 │   │   ├── clara_20260131_030000.sql.gz
 │   │   └── ...
-│   └── mem0/
-│       ├── mem0_20260201_030000.sql.gz
-│       ├── mem0_20260131_030000.sql.gz
+│   └── rook/
+│       ├── rook_20260201_030000.sql.gz
+│       ├── rook_20260131_030000.sql.gz
 │       └── ...
 └── metadata/
     └── last_backup.json
@@ -247,7 +232,7 @@ Check Railway logs for backup status:
 ```
 2026-02-01 03:00:00 - Starting backup...
 2026-02-01 03:00:05 - Clara DB backup complete: clara_20260201_030000.sql.gz (2.5 MB)
-2026-02-01 03:00:10 - Mem0 DB backup complete: mem0_20260201_030000.sql.gz (1.2 MB)
+2026-02-01 03:00:10 - Rook DB backup complete: rook_20260201_030000.sql.gz (1.2 MB)
 2026-02-01 03:00:12 - Cleanup: removed 2 expired backups
 2026-02-01 03:00:12 - Backup complete
 ```
