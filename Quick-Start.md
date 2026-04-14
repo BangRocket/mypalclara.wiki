@@ -7,7 +7,7 @@ Get Clara running in 5 minutes.
 - Python 3.11+
 - Poetry
 - Discord bot token
-- OpenAI API key (for embeddings)
+- HuggingFace token (for embeddings)
 - LLM provider API key (Anthropic, OpenRouter, etc.)
 
 ## 1. Clone and Install
@@ -21,7 +21,7 @@ poetry install
 ## 2. Configure
 
 ```bash
-cp .env.docker.example .env
+cp .env.example .env
 ```
 
 Edit `.env` with minimum required settings:
@@ -31,7 +31,7 @@ Edit `.env` with minimum required settings:
 DISCORD_BOT_TOKEN=your-discord-bot-token
 
 # Embeddings (required for memory)
-OPENAI_API_KEY=sk-your-openai-key
+HF_TOKEN=your-huggingface-token
 
 # LLM Provider (choose one)
 LLM_PROVIDER=anthropic
@@ -42,11 +42,11 @@ ANTHROPIC_MODEL=claude-sonnet-4-5
 ## 3. Run
 
 ```bash
-# Gateway with Discord adapter (recommended)
-poetry run python -m mypalclara.gateway start --adapter discord
+# Direct run
+poetry run python -m mypalclara.adapters.discord
 
-# Or with Docker
-docker-compose --profile discord up
+# Or daemon mode
+poetry run python -m mypalclara.adapters.discord --daemon
 ```
 
 ## 4. Test
@@ -73,12 +73,12 @@ docker-compose --profile discord up
 - Verify bot has channel permissions
 
 **Memory errors?**
-- Ensure `OPENAI_API_KEY` is set (required for embeddings)
+- Ensure `HF_TOKEN` is set (required for HuggingFace embeddings, default provider)
 
 **Import errors?**
 ```bash
 poetry shell
-poetry run python -m mypalclara.gateway start
+python -m mypalclara.adapters.discord
 ```
 
 See [[Troubleshooting]] for more help.

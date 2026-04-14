@@ -38,7 +38,7 @@ poetry install
 
 ### Import Errors
 
-**Symptom:** `ModuleNotFoundError` when running
+**Symptom:** `ModuleNotFoundError` when running the bot
 
 **Solution:**
 ```bash
@@ -49,7 +49,7 @@ cd mypalclara
 poetry shell
 
 # Or run directly with poetry
-poetry run python -m mypalclara.gateway start
+poetry run python -m mypalclara.adapters.discord
 ```
 
 ## Discord Bot Issues
@@ -67,11 +67,12 @@ poetry run python -m mypalclara.gateway start
 
 **Debug:**
 ```bash
-# Check gateway logs
-poetry run python -m mypalclara.gateway logs
+# Check logs
+poetry run python -m mypalclara.adapters.discord 2>&1 | tee bot.log
 
-# Or run in foreground for live output
-poetry run python -m mypalclara.gateway start -f
+# Daemon mode logs
+poetry run python -m mypalclara.adapters.discord --status
+tail -f /var/log/clara.log
 ```
 
 ### Bot Offline in Discord
@@ -85,10 +86,10 @@ poetry run python -m mypalclara.gateway start -f
 ```bash
 # Regenerate token in Discord Developer Portal
 # Update DISCORD_BOT_TOKEN in .env
-# Restart
+# Restart bot
 
-poetry run python -m mypalclara.gateway stop
-poetry run python -m mypalclara.gateway start
+poetry run python -m mypalclara.adapters.discord --stop
+poetry run python -m mypalclara.adapters.discord --daemon
 ```
 
 ### Permission Errors
@@ -121,25 +122,26 @@ poetry run python -m mypalclara.gateway start
 
 ## Memory System Issues
 
-### Rook Initialization Errors
+### Palace Initialization Errors
 
-**Symptom:** `Error initializing Rook` or embedding errors
+**Symptom:** `Error initializing Palace` or embedding errors
 
 **Checklist:**
-1. Verify `OPENAI_API_KEY` is set (required for embeddings)
-2. Check API key has embedding permissions
+1. Verify `HF_TOKEN` is set (required for HuggingFace embeddings, default provider)
+2. Check API token has inference permissions
 3. Verify vector store is accessible
 
 **Debug:**
 ```python
-# Test embeddings
-import openai
-client = openai.OpenAI()
-response = client.embeddings.create(
-    model="text-embedding-3-small",
-    input="test"
+# Test HuggingFace embeddings
+import requests
+HF_TOKEN = "your-token"
+response = requests.post(
+    "https://api-inference.huggingface.co/pipeline/feature-extraction/BAAI/bge-large-en-v1.5",
+    headers={"Authorization": f"Bearer {HF_TOKEN}"},
+    json={"inputs": "test"}
 )
-print(response.data[0].embedding[:5])
+print(response.json()[0][:5])
 ```
 
 ### Qdrant Connection Issues (Development)
@@ -154,7 +156,7 @@ ls -la qdrant_data/
 
 # Clear and restart
 rm -rf qdrant_data/
-poetry run python -m mypalclara.gateway start
+poetry run python -m mypalclara.adapters.discord
 ```
 
 ### pgvector Issues (Production)
@@ -164,7 +166,7 @@ poetry run python -m mypalclara.gateway start
 **Solution:**
 ```sql
 -- Connect to database
-psql $ROOK_DATABASE_URL
+psql $PALACE_DATABASE_URL
 
 -- Enable extension
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -175,7 +177,7 @@ SELECT * FROM pg_extension WHERE extname = 'vector';
 
 ### Graph Memory Errors
 
-**Symptom:** FalkorDB or Kuzu connection errors
+**Symptom:** FalkorDB connection errors
 
 **Solution:**
 ```bash
@@ -185,7 +187,8 @@ ENABLE_GRAPH_MEMORY=false
 # Or fix FalkorDB connection
 FALKORDB_HOST=localhost
 FALKORDB_PORT=6379
-FALKORDB_PASSWORD=your-password  # Optional
+FALKORDB_PASSWORD=your-password
+FALKORDB_GRAPH_NAME=clara
 ```
 
 ## Database Issues
@@ -197,10 +200,10 @@ FALKORDB_PASSWORD=your-password  # Optional
 **Solution:**
 ```bash
 # Check for multiple processes
-ps aux | grep gateway
+ps aux | grep discord_bot
 
-# Stop gateway
-poetry run python -m mypalclara.gateway stop
+# Stop daemon
+poetry run python -m mypalclara.adapters.discord --stop
 
 # Clear lock
 rm -f assistant.db-journal
@@ -239,22 +242,6 @@ poetry run python scripts/migrate.py
 
 # If corrupted, reset (DANGEROUS)
 poetry run python scripts/migrate.py reset
-```
-
-### Multiple Heads Error
-
-**Symptom:** `The script directory has multiple heads (due to branching)`
-
-**Solution:**
-```bash
-# Check current heads
-poetry run python scripts/migrate.py heads
-
-# Merge heads
-poetry run alembic -c db/alembic.ini merge heads -m "merge branches"
-
-# Then run migrations
-poetry run python scripts/migrate.py
 ```
 
 ## LLM Provider Issues
@@ -304,12 +291,6 @@ ANTHROPIC_MODEL=claude-sonnet-4-5
 
 # OpenAI
 CUSTOM_OPENAI_MODEL=gpt-4o
-
-# Bedrock
-BEDROCK_MODEL=anthropic.claude-3-5-sonnet-20241022-v2:0
-
-# Azure
-AZURE_MODEL=gpt-4o
 ```
 
 ## MCP Server Issues
@@ -396,7 +377,7 @@ save_to_local(filename="output.txt", content="...")
 **Symptom:** Adapter can't connect to gateway
 
 **Checklist:**
-1. Gateway is running: `poetry run python -m mypalclara.gateway status`
+1. Gateway is running: `poetry run python -m mypalclara.gateway`
 2. Check host/port match:
    ```bash
    CLARA_GATEWAY_HOST=127.0.0.1
@@ -439,18 +420,21 @@ echo "test" | bash -c "your-command"
 ### Logs
 
 ```bash
-# Gateway logs
-poetry run python -m mypalclara.gateway logs
+# Discord bot logs
+poetry run python -m mypalclara.adapters.discord 2>&1 | tee debug.log
 
-# Live foreground output
-poetry run python -m mypalclara.gateway start -f 2>&1 | tee debug.log
+# Gateway logs
+poetry run python -m mypalclara.gateway 2>&1 | tee gateway.log
+
+# With timestamps
+poetry run python -m mypalclara.adapters.discord 2>&1 | ts '[%Y-%m-%d %H:%M:%S]' | tee debug.log
 ```
 
 ### Debug Mode
 
 Set environment variable for verbose output:
 ```bash
-LOG_LEVEL=DEBUG poetry run python -m mypalclara.gateway start -f
+DEBUG=1 poetry run python -m mypalclara.adapters.discord
 ```
 
 ### Report Issues
@@ -461,3 +445,4 @@ LOG_LEVEL=DEBUG poetry run python -m mypalclara.gateway start -f
    - Steps to reproduce
    - Environment (OS, Python version)
    - Relevant config (redact secrets)
+

@@ -4,9 +4,9 @@ Step-by-step guide to installing MyPalClara.
 
 ## Prerequisites
 
-- **Python 3.11+** (< 3.14) - Required
+- **Python 3.11+** - Required for the bot
 - **Poetry** - Python dependency management
-- **Docker** - Optional, for code execution sandbox and databases
+- **Docker** - Optional, for code execution sandbox
 - **Node.js/npm** - Optional, for MCP servers from npm
 
 ### Installing Prerequisites
@@ -67,7 +67,7 @@ git config core.hooksPath .githooks
 ### Create Environment File
 
 ```bash
-cp .env.docker.example .env
+cp .env.example .env
 ```
 
 ### Required Settings
@@ -78,8 +78,8 @@ Edit `.env` with your API keys:
 # Discord bot token (from Discord Developer Portal)
 DISCORD_BOT_TOKEN=your-bot-token
 
-# OpenAI API key (required for Rook embeddings)
-OPENAI_API_KEY=sk-your-key
+# HF_TOKEN required for HuggingFace embeddings (default provider)
+HF_TOKEN=your-huggingface-token
 
 # Choose LLM provider
 LLM_PROVIDER=anthropic
@@ -107,18 +107,18 @@ ANTHROPIC_MODEL=claude-sonnet-4-5
 ### Development
 
 ```bash
-# Run via gateway (recommended)
-poetry run python -m mypalclara.gateway start --adapter discord
+# Run the Discord bot directly
+poetry run python -m mypalclara.adapters.discord
 
-# Or foreground mode
-poetry run python -m mypalclara.gateway --host 127.0.0.1 --port 18789
+# Or run via gateway (multi-platform support)
+poetry run python -m mypalclara.gateway
 ```
 
 ### Production
 
 ```bash
-# Daemon mode
-poetry run python -m mypalclara.gateway start
+# Daemon mode via gateway (recommended)
+poetry run python -m mypalclara.gateway start --adapter discord
 
 # Check status
 poetry run python -m mypalclara.gateway status
@@ -130,11 +130,11 @@ poetry run python -m mypalclara.gateway stop
 ### Docker
 
 ```bash
-# Discord bot with databases
+# Discord bot only
 docker-compose --profile discord up -d
 
-# Gateway with adapters
-docker-compose --profile gateway --profile adapters up -d
+# With PostgreSQL databases
+docker-compose --profile discord --profile postgres up -d
 ```
 
 ## Verify Installation
@@ -166,8 +166,8 @@ Add to `~/.bashrc` or `~/.zshrc` for persistence.
 Ensure you're in the project directory and using Poetry:
 ```bash
 cd mypalclara
-poetry shell
-poetry run python -m mypalclara.gateway start
+poetry shell  # Activate virtual environment
+python -m mypalclara.adapters.discord
 ```
 
 ### Bot Not Responding
@@ -177,9 +177,9 @@ poetry run python -m mypalclara.gateway start
 3. Check bot has permissions in the channel
 4. Review logs for errors
 
-### Memory Errors (Rook)
+### Memory Errors (Palace)
 
-1. Ensure OPENAI_API_KEY is set
+1. Ensure HF_TOKEN is set (for HuggingFace embeddings, default provider)
 2. Check vector store is running (if using Qdrant)
 3. Verify pgvector extension (if using PostgreSQL)
 

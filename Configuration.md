@@ -7,7 +7,7 @@ Complete reference for all environment variables and configuration options.
 | Variable | Description |
 |----------|-------------|
 | `DISCORD_BOT_TOKEN` | Discord bot token |
-| `OPENAI_API_KEY` | Required for Rook embeddings |
+| `HF_TOKEN` | Required for HuggingFace embeddings (default provider) |
 | `LLM_PROVIDER` | LLM provider: `openrouter`, `nanogpt`, `anthropic`, `openai`, `bedrock`, `azure` |
 
 ## LLM Providers
@@ -52,16 +52,15 @@ CUSTOM_OPENAI_MODEL=gpt-4o
 
 ### Amazon Bedrock
 
-Requires `langchain-aws` package. Supports IAM role authentication on AWS.
-
 ```bash
 LLM_PROVIDER=bedrock
 AWS_REGION=us-east-1
-BEDROCK_MODEL=anthropic.claude-3-5-sonnet-20241022-v2:0
-# Uses IAM role or explicit credentials:
 AWS_ACCESS_KEY_ID=your-key
 AWS_SECRET_ACCESS_KEY=your-secret
+BEDROCK_MODEL=anthropic.claude-3-5-sonnet-20241022-v2:0
 ```
+
+Supports IAM role authentication when running on AWS (EC2, Lambda, ECS).
 
 ### Azure OpenAI
 
@@ -70,8 +69,7 @@ LLM_PROVIDER=azure
 AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com
 AZURE_OPENAI_API_KEY=your-key
 AZURE_DEPLOYMENT_NAME=your-deployment
-AZURE_API_VERSION=2024-02-15-preview  # Optional
-AZURE_MODEL=gpt-4o  # Optional
+AZURE_API_VERSION=2024-02-15-preview
 ```
 
 ## Model Tiers
@@ -98,16 +96,6 @@ NANOGPT_MODEL_LOW=anthropic/claude-3-5-haiku
 CUSTOM_OPENAI_MODEL_HIGH=gpt-4-turbo
 CUSTOM_OPENAI_MODEL_MID=gpt-4o
 CUSTOM_OPENAI_MODEL_LOW=gpt-4o-mini
-
-# Bedrock
-BEDROCK_MODEL_HIGH=anthropic.claude-3-opus-20240229-v1:0
-BEDROCK_MODEL_MID=anthropic.claude-3-5-sonnet-20241022-v2:0
-BEDROCK_MODEL_LOW=anthropic.claude-3-5-haiku-20241022-v1:0
-
-# Azure
-AZURE_MODEL_HIGH=gpt-4-turbo
-AZURE_MODEL_MID=gpt-4o
-AZURE_MODEL_LOW=gpt-4o-mini
 ```
 
 ### Auto-Tier Selection
@@ -117,26 +105,43 @@ AUTO_TIER_SELECTION=true  # Enable automatic tier selection
 MODEL_TIER=mid  # Default tier when not specified
 ```
 
-## Memory System (Rook)
+## Memory System (Palace)
 
-### Rook Provider
-
-Rook uses its own LLM for memory extraction (independent from chat LLM):
+### Embedding Provider
 
 ```bash
-ROOK_PROVIDER=openrouter  # or anthropic, nanogpt, openai
-ROOK_MODEL=openai/gpt-4o-mini
-ROOK_API_KEY=override-key  # Optional override
-ROOK_BASE_URL=override-url  # Optional override
+EMBEDDING_PROVIDER=huggingface  # "huggingface" (default) or "openai"
+EMBEDDING_MODEL=BAAI/bge-large-en-v1.5  # Default HuggingFace model
+EMBEDDING_MODEL_DIMS=1024  # Must match model output dimensions
+HF_TOKEN=your-token  # Required for HuggingFace embeddings (default)
+# For OpenAI embeddings: set EMBEDDING_PROVIDER=openai and OPENAI_API_KEY
 ```
 
-Note: `MEM0_*` env vars are supported as fallback for backward compatibility.
+### Palace Provider
+
+```bash
+PALACE_PROVIDER=openrouter  # or anthropic, nanogpt, openai
+PALACE_MODEL=openai/gpt-4o-mini
+PALACE_API_KEY=override-key  # Optional override
+PALACE_BASE_URL=override-url  # Optional override
+```
+
+### Graph Memory
+
+```bash
+ENABLE_GRAPH_MEMORY=true
+GRAPH_STORE_PROVIDER=falkordb
+FALKORDB_HOST=localhost
+FALKORDB_PORT=6379
+FALKORDB_PASSWORD=your-password  # Optional
+FALKORDB_GRAPH_NAME=clara
+```
 
 ### Vector Store
 
 ```bash
 # PostgreSQL with pgvector (production)
-ROOK_DATABASE_URL=postgresql://user:pass@host:5432/vectors
+PALACE_DATABASE_URL=postgresql://user:pass@host:5432/vectors
 
 # Qdrant (development) - uses local directory
 # No config needed, uses ./qdrant_data
@@ -146,17 +151,11 @@ ROOK_DATABASE_URL=postgresql://user:pass@host:5432/vectors
 
 ```bash
 ENABLE_GRAPH_MEMORY=true
-
-# FalkorDB (Redis-protocol graph database, speaks OpenCypher)
 GRAPH_STORE_PROVIDER=falkordb
-FALKORDB_HOST=localhost       # Default: localhost
-FALKORDB_PORT=6379            # Default: 6379
-FALKORDB_PASSWORD=password    # Optional
-FALKORDB_GRAPH_NAME=clara_memory  # Default: clara_memory
-
-# Kuzu (embedded)
-GRAPH_STORE_PROVIDER=kuzu
-# Uses ./kuzu_data directory
+FALKORDB_HOST=localhost
+FALKORDB_PORT=6379
+FALKORDB_PASSWORD=your-password  # Optional
+FALKORDB_GRAPH_NAME=clara
 ```
 
 ## Database
@@ -342,25 +341,13 @@ CLARA_FILES_DIR=./clara_files
 CLARA_MAX_FILE_SIZE=52428800  # 50MB
 ```
 
-## Proactive Messaging
-
-```bash
-ORS_ENABLED=true
-ORS_BASE_INTERVAL_MINUTES=15
-ORS_MIN_SPEAK_GAP_HOURS=2
-ORS_ACTIVE_DAYS=7
-ORS_NOTE_DECAY_DAYS=7
-ORS_IDLE_TIMEOUT_MINUTES=30
-```
-
 ## Other
 
 ```bash
 USER_ID=demo-user  # Single-user identifier
 DEFAULT_PROJECT="Default Project"
-SKIP_PROFILE_LOAD=true  # Skip initial Rook profile
+SKIP_PROFILE_LOAD=true  # Skip initial Palace profile load
 DEFAULT_TIMEZONE=America/New_York
-LOG_LEVEL=INFO
 ```
 
 ## Cloudflare Access
@@ -376,8 +363,6 @@ CF_ACCESS_CLIENT_SECRET=your-client-secret
 
 ### hooks/hooks.yaml
 
-Copy `hooks/hooks.yaml.example` to `hooks/hooks.yaml`:
-
 ```yaml
 hooks:
   - name: my-hook
@@ -386,9 +371,7 @@ hooks:
     timeout: 30
 ```
 
-### config/scheduler.yaml
-
-Copy `config/scheduler.yaml.example` to `config/scheduler.yaml`:
+### scheduler.yaml
 
 ```yaml
 tasks:
@@ -397,10 +380,6 @@ tasks:
     interval: 3600
     command: poetry run python cleanup.py
 ```
-
-### mypalclara/gateway/adapters.yaml
-
-Adapter configuration for the gateway daemon.
 
 ### .mcp_servers/
 

@@ -12,14 +12,12 @@ Welcome to the MyPalClara wiki! Clara is a personal AI assistant with persistent
 ### Architecture
 - [[Architecture]] - System design and components
 - [[Gateway]] - Central WebSocket message hub
-- [[Memory-System]] - Persistent memory with Rook
+- [[Memory-System]] - Persistent memory with Palace
 
 ### Platform Adapters
 - [[Discord-Features]] - Discord bot features and commands
-- [[Voice-Chat]] - Discord voice chat (STT/TTS)
 - [[Teams-Adapter]] - Microsoft Teams integration
 - [[CLI-Adapter]] - Terminal interface
-- [[Web-Interface]] - Browser-based UI (knowledge base, chat, graph explorer)
 
 ### Tool Systems
 - [[MCP-Plugin-System]] - Model Context Protocol plugins
@@ -27,6 +25,7 @@ Welcome to the MyPalClara wiki! Clara is a personal AI assistant with persistent
 - [[Sandbox-System]] - Code execution (Docker, Incus)
 
 ### Integrations
+- [[API-Service]] - OAuth and external API endpoints
 - [[Email-Monitoring]] - Email alerts to Discord
 - [[Proactive-Messaging]] - Organic response system
 
@@ -39,13 +38,11 @@ Welcome to the MyPalClara wiki! Clara is a personal AI assistant with persistent
 
 | Feature | Description |
 |---------|-------------|
-| Multi-Platform | Discord, Teams, CLI, Web adapters via gateway |
-| Voice Chat | Discord voice with Whisper STT + Qwen3-TTS |
-| Persistent Memory | Rook with vector + graph storage |
-| 6 LLM Backends | OpenRouter, Anthropic, NanoGPT, OpenAI, Bedrock, Azure |
+| Multi-Platform | Discord, Teams, Slack, Telegram, Matrix, Signal, WhatsApp, CLI, Voice, Web UI |
+| Persistent Memory | Palace with vector + graph storage |
 | MCP Plugins | Install tools from Smithery, npm, GitHub |
 | Code Execution | Docker, Incus containers/VMs |
-| Integrations | GitHub, Azure DevOps, Google Workspace, Email |
+| Integrations | GitHub, Google Workspace, Email |
 | Model Tiers | Dynamic tier selection (!high, !mid, !low) |
 | Proactive | Organic conversations, follow-ups |
 | Gateway | Central hub with hooks and scheduler |
@@ -76,15 +73,14 @@ Welcome to the MyPalClara wiki! Clara is a personal AI assistant with persistent
 | [[Configuration]] | Environment variables reference |
 | [[Architecture]] | System design overview |
 | [[Gateway]] | WebSocket hub, hooks, scheduler |
-| [[Memory-System]] | Rook memory, vectors, graph store |
+| [[Memory-System]] | Palace, vectors, graph store |
 | [[Discord-Features]] | Discord bot guide |
-| [[Voice-Chat]] | Discord voice chat |
 | [[Teams-Adapter]] | Microsoft Teams setup |
 | [[CLI-Adapter]] | Terminal interface |
-| [[Web-Interface]] | Browser UI: knowledge base, chat, graph, settings |
 | [[MCP-Plugin-System]] | MCP server installation |
 | [[Tool-Development]] | Custom tool creation |
 | [[Sandbox-System]] | Code execution backends |
+| [[API-Service]] | OAuth service |
 | [[Email-Monitoring]] | Email to Discord alerts |
 | [[Proactive-Messaging]] | Organic response system |
 | [[Deployment]] | Production deployment |
