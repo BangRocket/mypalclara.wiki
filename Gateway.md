@@ -45,9 +45,6 @@ poetry run python -m mypalclara.gateway stop
 
 # Restart
 poetry run python -m mypalclara.gateway restart
-
-# View logs
-poetry run python -m mypalclara.gateway logs
 ```
 
 ### Adapter Management
@@ -74,7 +71,7 @@ Configure adapters in `mypalclara/gateway/adapters.yaml`:
 adapters:
   discord:
     enabled: true
-    module: adapters.discord
+    module: mypalclara.adapters.discord
     env:
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN}
     restart_policy: always
@@ -84,7 +81,7 @@ adapters:
 
   teams:
     enabled: false  # Enable when configured
-    module: adapters.teams
+    module: mypalclara.adapters.teams
     env:
       TEAMS_APP_ID: ${TEAMS_APP_ID}
       TEAMS_APP_PASSWORD: ${TEAMS_APP_PASSWORD}
@@ -119,7 +116,7 @@ Handles message queuing and routing:
 ### Processor (`mypalclara/gateway/processor.py`)
 
 Builds context for LLM calls:
-- Fetches memories from Rook
+- Fetches memories from mem0
 - Retrieves channel summaries
 - Manages session context
 
@@ -201,7 +198,7 @@ Hooks are automations triggered by gateway events.
 
 ### Configuration
 
-Copy `hooks/hooks.yaml.example` to `hooks/hooks.yaml`:
+Create `hooks/hooks.yaml`:
 
 ```yaml
 hooks:
@@ -272,7 +269,7 @@ The scheduler runs tasks on intervals or cron schedules.
 
 ### Configuration
 
-Copy `config/scheduler.yaml.example` to `config/scheduler.yaml`:
+Create `scheduler.yaml`:
 
 ```yaml
 tasks:
@@ -356,4 +353,4 @@ async def run_adapter():
                 print()  # Newline
 ```
 
-See `adapters/discord/gateway_client.py` for a full implementation.
+See `mypalclara/adapters/discord/gateway_client.py` for a full implementation.
